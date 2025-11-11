@@ -22,3 +22,21 @@ FORMS += \
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+DISTFILES += \
+    build/images/0.png \
+    build/images/1.png \
+    build/images/2.png \
+    build/images/3.png \
+    build/images/4.png \
+    build/images/5.png \
+    build/images/logo.png \
+    build/maps/1.map \
+    images/0.png \
+    images/1.png \
+    images/2.png \
+    images/3.png \
+    images/4.png \
+    images/5.png \
+    images/logo.png \
+    maps/1.map
