@@ -3,6 +3,9 @@
 #include <QKeyEvent>
 #include <QDebug>
 #include <QDir>
+#include <QMessageBox>
+#include <QLabel>
+#include <QPropertyAnimation>
 
 MainWidget::MainWidget(QWidget *parent)
     : QWidget(parent)
@@ -59,6 +62,9 @@ MainWidget::MainWidget(QWidget *parent)
     iM_Maps = 1;
     WinGame_Flags = 0;
 
+    // 设置默认方向（向下）
+    playerDirection = 1;
+
     //connect(ui->pushButton_GameRestart, &QPushButton::clicked, this, &MainWidget::on_pushButton_GameRestart_clicked);
     //connect(ui->pushButton_Nextlevel, &QPushButton::clicked, this, &MainWidget::on_pushButton_Nextlevel_clicked);
 
@@ -103,11 +109,7 @@ void MainWidget::LoadImages()
         qDebug() << "成功加载2.png";
     }
 
-    if (!playerImage.load(basePath + "images/3.png")) {
-        qDebug() << "无法加载3.png，路径:" << basePath + "images/3.png";
-    } else {
-        qDebug() << "成功加载3.png";
-    }
+
 
     if (!boxImage.load(basePath + "images/4.png")) {
         qDebug() << "无法加载4.png，路径:" << basePath + "images/4.png";
@@ -120,6 +122,38 @@ void MainWidget::LoadImages()
     } else {
         qDebug() << "成功加载5.png";
     }
+
+    if (!targetBoxImage.load(basePath + "images/6.png")) {
+        qDebug() << "无法加载6.png，路径:" << basePath + "images/6.png";
+    } else {
+        qDebug() << "成功加载6.png";
+    }
+
+    // 加载玩家方向图片
+    if(!playerUp.load(basePath + "images/up.png")){
+        qDebug() << "无法加载up.png，路径:" << basePath + "images/up.png";
+    }else{
+        qDebug() << "成功加载up.png";
+    }
+
+    if(!playerDown.load(basePath + "images/down.png")){
+        qDebug() << "无法加载down.png，路径:" << basePath + "images/down.png";
+    }else{
+        qDebug() << "成功加载down.png";
+    }
+
+    if(!playerLeft.load(basePath + "images/left.png")){
+        qDebug() << "无法加载left.png，路径:" << basePath + "images/left.png";
+    }else{
+        qDebug() << "成功加载left.png";
+    }
+
+    if(!playerRight.load(basePath + "images/right.png")){
+        qDebug() << "无法加载right.png，路径:" << basePath + "images/right.png";
+    }else{
+        qDebug() << "成功加载right.png";
+    }
+
 }
 
 MainWidget::~MainWidget()
@@ -232,6 +266,46 @@ void MainWidget::paintEvent(QPaintEvent *event)
     painter.drawText(440, 75, QString("当前关卡: %1").arg(iM_Maps));
 }
 
+void MainWidget::DrawPlayer(QPainter *painter, int x, int y, int cellSize)
+{
+
+    switch(playerDirection)
+    {
+    case 0: // 上
+        if(!playerUp.isNull()) {
+            painter->drawPixmap(x, y, cellSize, cellSize, playerUp);
+        } else {
+            painter->setBrush(QColor(0, 0, 255));
+            painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
+        }
+        break;
+    case 1: // 下
+        if(!playerDown.isNull()) {
+            painter->drawPixmap(x, y, cellSize, cellSize, playerDown);
+        } else {
+            painter->setBrush(QColor(0, 0, 255));
+            painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
+        }
+        break;
+    case 2: // 左
+        if(!playerLeft.isNull()) {
+            painter->drawPixmap(x, y, cellSize, cellSize, playerLeft);
+        } else {
+            painter->setBrush(QColor(0, 0, 255));
+            painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
+        }
+        break;
+    case 3: // 右
+        if(!playerRight.isNull()) {
+            painter->drawPixmap(x, y, cellSize, cellSize, playerRight);
+        } else {
+            painter->setBrush(QColor(0, 0, 255));
+            painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
+        }
+        break;
+    }
+}
+
 void MainWidget::DrawGameMap(QPainter *painter)
 {
     int cellSize = 42;
@@ -282,13 +356,9 @@ void MainWidget::DrawGameMap(QPainter *painter)
                 } else {
                     painter->fillRect(x, y, cellSize, cellSize, QColor(0, 255, 0));
                 }
-                // 再绘制玩家
-                if(!playerImage.isNull()) {
-                    painter->drawPixmap(x + 5, y + 5, cellSize - 10, cellSize - 10, playerImage);
-                } else {
-                    painter->setBrush(QColor(0, 0, 255));
-                    painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
-                }
+
+                // 再绘制玩家 - 分别检查各个方向图片
+                DrawPlayer(painter, x, y, cellSize);
                 break;
 
             case 4: // 箱子 - 红色带X的箱子
@@ -315,9 +385,9 @@ void MainWidget::DrawGameMap(QPainter *painter)
                 }
                 break;
 
-            case 6: // 箱子在目的地上 - 直接变成墙
-                if(!wallImage.isNull()) {
-                    painter->drawPixmap(x, y, cellSize, cellSize, wallImage);
+            case 6: // 箱子在目的地上
+                if(!targetBoxImage.isNull()) {
+                    painter->drawPixmap(x, y, cellSize, cellSize, targetBoxImage);
                 } else {
                     painter->fillRect(x, y, cellSize, cellSize, QColor(100, 100, 100));
                 }
@@ -330,13 +400,9 @@ void MainWidget::DrawGameMap(QPainter *painter)
                 } else {
                     painter->fillRect(x, y, cellSize, cellSize, QColor(255, 200, 200));
                 }
-                // 再绘制玩家
-                if(!playerImage.isNull()) {
-                    painter->drawPixmap(x + 5, y + 5, cellSize - 10, cellSize - 10, playerImage);
-                } else {
-                    painter->setBrush(QColor(0, 0, 255));
-                    painter->drawEllipse(x + 5, y + 5, cellSize - 10, cellSize - 10);
-                }
+
+                // 再绘制玩家 - 分别检查各个方向图片
+                DrawPlayer(painter, x, y, cellSize);
                 break;
             }
 
@@ -358,7 +424,7 @@ void MainWidget::MovePlayer(int dx, int dy)
     if(!IsValidPosition(newX, newY))
         return;
 
-    if(Maps_Array[newX][newY] == 1 || Maps_Array[newX][newY] == 6) // 墙或已完成的箱子
+    if(Maps_Array[newX][newY] == 1) // 墙
         return;
 
     int currentPlayerState = Maps_Array[iPpeople_pos[0]][iPpeople_pos[1]];
@@ -435,18 +501,22 @@ void MainWidget::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Up:
     case Qt::Key_W:
         dx = -1;
+        playerDirection = 0; // 上面向
         break;
     case Qt::Key_Down:
     case Qt::Key_S:
         dx = 1;
+        playerDirection = 1; // 下面向
         break;
     case Qt::Key_Left:
     case Qt::Key_A:
         dy = -1;
+        playerDirection = 2; // 左面向
         break;
     case Qt::Key_Right:
     case Qt::Key_D:
         dy = 1;
+        playerDirection = 3; // 右面向
         break;
     default:
         QWidget::keyPressEvent(event);
@@ -458,7 +528,7 @@ void MainWidget::keyPressEvent(QKeyEvent *event)
     if(CheckWin())
     {
         WinGame_Flags = 1;
-        QMessageBox::information(this, "恭喜", QString("恭喜通过第%1关！").arg(iM_Maps));
+        showToast(QString("恭喜通过第%1关！").arg(iM_Maps), 2000); // 显示2秒
     }
 }
 
@@ -494,13 +564,16 @@ void MainWidget::RestartLevel()
         for(int j = 0; j < 12; j++)
         {
             Maps_Array[i][j] = Maps_Array_Backup[i][j];
-            if(Maps_Array[i][j] == 3 || Maps_Array[i][j] == 7)
+            if(Maps_Array[i][j] == 3)
             {
                 iPpeople_pos[0] = i;
                 iPpeople_pos[1] = j;
             }
         }
     }
+
+    // 重置玩家方向为默认（向下）
+    playerDirection = 1;
 
     WinGame_Flags = 0;
     update();
@@ -526,4 +599,39 @@ void MainWidget::NextLevel()
     {
         qDebug() << "成功切换到关卡:" << iM_Maps;
     }
+
+    // 重置玩家方向为默认（向下）
+    playerDirection = 1;
 }
+
+// 创建自定义Toast组件
+void MainWidget::showToast(const QString& message, int duration)
+{
+    QLabel* toast = new QLabel(this);
+    toast->setText(message);
+    toast->setStyleSheet(
+        "background-color: rgba(0,0,0,200); color: white; padding: 10px; "
+        "border-radius: 5px; font-size: 14px;"
+        );
+    toast->setAlignment(Qt::AlignCenter);
+
+    // 居中显示
+    toast->adjustSize();
+    toast->move((width() - toast->width()) / 2, height() / 4);
+    toast->raise(); // 置顶显示
+    toast->show();
+
+    // 设置淡出动画
+    QPropertyAnimation* animation = new QPropertyAnimation(toast, "windowOpacity");
+    animation->setDuration(500);
+    animation->setStartValue(1);
+    animation->setEndValue(0);
+    animation->setEasingCurve(QEasingCurve::OutCubic);
+
+    // 定时关闭
+    QTimer::singleShot(duration, this, [toast, animation]() {
+        animation->start();
+        QObject::connect(animation, &QPropertyAnimation::finished, toast, &QLabel::deleteLater);
+    });
+}
+
